@@ -12,6 +12,8 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -39,6 +41,20 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public class Experiment3Test {
+    private edu.hitsz.record.RankDbHelper testRankDb;
+
+    @Before public void isolateScoreboardStorage() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        testRankDb = new edu.hitsz.record.RankDbHelper(context, null);
+        edu.hitsz.record.RecordDaoProvider.setFactoryForTesting(
+                (ctx, difficulty) -> new edu.hitsz.record.SqliteRecordDao(testRankDb, difficulty));
+    }
+
+    @After public void restoreScoreboardStorage() {
+        edu.hitsz.record.RecordDaoProvider.setFactoryForTesting(null);
+        if (testRankDb != null) testRankDb.close();
+    }
+
     @Test public void powerUpPropsActivateImmediatelyAndExpireAfterFiveSeconds() throws Exception {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(gameIntent("EASY"))) {
             scenario.onActivity(activity -> {

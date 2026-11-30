@@ -12,5 +12,20 @@
     <string name="game_over">游戏结束</string>
     <string name="game_result">%1$s\n本局得分：%2$d</string>
     <string name="play_again">再来一局</string>
+    <string name="view_scoreboard">查看排行榜</string>
+    <string name="scoreboard_title">排行榜</string>
+    <string name="scoreboard_empty">暂无成绩，快去打一局吧</string>
+    <string name="board_easy">简单</string>
+    <string name="board_medium">普通</string>
+    <string name="board_hard">困难</string>
+    <string name="rank_header_rank">排名</string>
+    <string name="rank_header_name">姓名</string>
+    <string name="rank_header_score">分数</string>
+    <string name="back">返回</string>
+    <string name="delete_symbol">×</string>
+    <string name="delete_record">删除这条成绩</string>
+    <string name="player_name_hint">输入你的名字（最多 12 个字）</string>
+    <string name="anonymous_player">匿名玩家</string>
+    <string name="game_result_saved">%1$s\n本局得分：%2$d\n已保存为「%3$s」</string>
     <string name="app_name">AircraftWar2026</string>
 </resources>

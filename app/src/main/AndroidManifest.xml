@@ -16,6 +16,10 @@
             android:screenOrientation="portrait"
             android:exported="false" />
         <activity
+            android:name=".ScoreboardActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
             android:name=".MenuActivity"
             android:screenOrientation="portrait"
             android:exported="true">

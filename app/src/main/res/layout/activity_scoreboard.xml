@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scoreboard_root" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:orientation="vertical"
+    android:background="@drawable/menu_background"
+    android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="16dp" android:paddingBottom="16dp">
+
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:text="@string/scoreboard_title" android:textSize="32sp"
+        android:textStyle="bold" android:textColor="@color/game_text" />
+
+    <!-- 三个难度各有一张榜单，单选分段按钮切换 -->
+    <com.google.android.material.button.MaterialButtonToggleGroup
+        android:id="@+id/board_difficulty" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="16dp"
+        app:singleSelection="true" app:selectionRequired="true">
+        <Button android:id="@+id/board_easy" style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="@string/board_easy" />
+        <Button android:id="@+id/board_medium" style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="@string/board_medium" />
+        <Button android:id="@+id/board_hard" style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="@string/board_hard" />
+    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+    <!-- 表头：四列宽度必须和 item_rank.xml 一一对应（最后一列是删除按钮的占位） -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:paddingStart="12dp" android:paddingEnd="12dp"
+        android:layout_marginTop="16dp" android:paddingBottom="8dp">
+        <TextView android:layout_width="56dp" android:layout_height="wrap_content" android:gravity="center"
+            android:text="@string/rank_header_rank" android:textColor="@color/game_text_secondary" android:textSize="14sp" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="@string/rank_header_name" android:textColor="@color/game_text_secondary" android:textSize="14sp" />
+        <TextView android:layout_width="88dp" android:layout_height="wrap_content" android:gravity="end"
+            android:text="@string/rank_header_score" android:textColor="@color/game_text_secondary" android:textSize="14sp" />
+        <View android:layout_width="48dp" android:layout_height="1dp" />
+    </LinearLayout>
+
+    <!-- ListView 与“暂无成绩”提示叠放在同一个 FrameLayout 里：列表为空时 ListView 会自动显示提示 -->
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <ListView android:id="@+id/rank_list" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:divider="@android:color/transparent"
+            android:dividerHeight="4dp" />
+        <TextView android:id="@+id/rank_empty" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:gravity="center"
+            android:text="@string/scoreboard_empty" android:textColor="@color/game_text_secondary"
+            android:textSize="16sp" />
+    </FrameLayout>
+
+    <com.google.android.material.button.MaterialButton android:id="@+id/scoreboard_back"
+        android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="12dp"
+        android:text="@string/back" android:textSize="16sp" android:textStyle="bold"
+        android:textColor="@color/game_background" android:backgroundTint="@color/game_accent" />
+</LinearLayout>

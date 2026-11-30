@@ -22,13 +22,19 @@ public class MenuActivity extends AppCompatActivity {
         });
         RadioGroup group = findViewById(R.id.difficulty_group);
         SwitchMaterial sound = findViewById(R.id.sound_enabled);
-        findViewById(R.id.start_game).setOnClickListener(view -> {
-            Difficulty difficulty = Difficulty.EASY;
-            if (group.getCheckedRadioButtonId() == R.id.difficulty_medium) difficulty = Difficulty.MEDIUM;
-            if (group.getCheckedRadioButtonId() == R.id.difficulty_hard) difficulty = Difficulty.HARD;
+        findViewById(R.id.start_game).setOnClickListener(view ->
             startActivity(new Intent(this, MainActivity.class)
-                    .putExtra(MainActivity.EXTRA_DIFFICULTY, difficulty.name())
-                    .putExtra(MainActivity.EXTRA_SOUND_ENABLED, sound.isChecked()));
-        });
+                    .putExtra(MainActivity.EXTRA_DIFFICULTY, selectedDifficulty(group).name())
+                    .putExtra(MainActivity.EXTRA_SOUND_ENABLED, sound.isChecked())));
+        findViewById(R.id.view_scoreboard).setOnClickListener(view ->
+            startActivity(new Intent(this, ScoreboardActivity.class)
+                    .putExtra(MainActivity.EXTRA_DIFFICULTY, selectedDifficulty(group).name())));
+    }
+
+    /** 把单选框当前选中的项换算成 Difficulty（开始游戏和查看排行榜共用）。 */
+    private static Difficulty selectedDifficulty(RadioGroup group) {
+        if (group.getCheckedRadioButtonId() == R.id.difficulty_medium) return Difficulty.MEDIUM;
+        if (group.getCheckedRadioButtonId() == R.id.difficulty_hard) return Difficulty.HARD;
+        return Difficulty.EASY;
     }
 }

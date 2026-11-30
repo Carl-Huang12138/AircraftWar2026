@@ -1,8 +1,11 @@
 package edu.hitsz;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.View;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -12,6 +15,10 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
 import edu.hitsz.application.BaseGame;
 import edu.hitsz.application.Difficulty;
 import edu.hitsz.application.EasyGame;
@@ -19,6 +26,8 @@ import edu.hitsz.application.MediumGame;
 import edu.hitsz.application.HardGame;
 import edu.hitsz.application.GameEvent;
 import edu.hitsz.music.GameAudioManager;
+import edu.hitsz.record.Record;
+import edu.hitsz.record.RecordDaoProvider;
 
 public class MainActivity extends AppCompatActivity {
     public static final String EXTRA_DIFFICULTY = "difficulty";
@@ -30,6 +39,10 @@ public class MainActivity extends AppCompatActivity {
     private boolean resumed;
     private Integer finalScore;
     private AlertDialog resultDialog;
+    /** 本局成绩已保存时的玩家名；为 null 表示还没保存。用它保证同一局只写入一次。 */
+    private String savedName;
+    /** 结算弹窗里的输入框，只在“尚未保存”的弹窗里存在。 */
+    private EditText nameInput;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,6 +81,7 @@ public class MainActivity extends AppCompatActivity {
         ((FrameLayout) findViewById(R.id.game_container)).addView(game);
         if (savedInstanceState != null && savedInstanceState.containsKey("final_score")) {
             finalScore = savedInstanceState.getInt("final_score");
+            savedName = savedInstanceState.getString("saved_name");
             audio.gameOver();
         }
     }
@@ -99,18 +113,47 @@ public class MainActivity extends AppCompatActivity {
     private void showResult() {
         if (!resumed || finalScore == null || isFinishing() || isDestroyed()
                 || (resultDialog != null && resultDialog.isShowing())) return;
-        resultDialog = new AlertDialog.Builder(this)
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
                 .setTitle(R.string.game_over)
-                .setMessage(getString(R.string.game_result, difficulty.getLabel(), finalScore))
-                .setCancelable(false)
-                .setPositiveButton(R.string.play_again, (dialog, which) -> startNewRound())
-                .setNegativeButton(R.string.leave_game, (dialog, which) -> finish())
+                .setCancelable(false);
+        if (savedName == null) {
+            // 还没保存：弹窗里嵌入姓名输入框
+            View form = getLayoutInflater().inflate(R.layout.dialog_save_score, null);
+            nameInput = form.findViewById(R.id.player_name);
+            builder.setMessage(getString(R.string.game_result, difficulty.getLabel(), finalScore))
+                    .setView(form);
+        } else {
+            // 已经保存过（例如看完排行榜返回）：不再让输入，避免同一局重复入榜
+            nameInput = null;
+            builder.setMessage(getString(R.string.game_result_saved,
+                    difficulty.getLabel(), finalScore, savedName));
+        }
+        resultDialog = builder
+                .setPositiveButton(R.string.play_again, (dialog, which) -> { saveScoreOnce(); startNewRound(); })
+                .setNeutralButton(R.string.view_scoreboard, (dialog, which) -> { saveScoreOnce(); openScoreboard(); })
+                .setNegativeButton(R.string.leave_game, (dialog, which) -> { saveScoreOnce(); finish(); })
                 .show();
+    }
+
+    /** 把本局成绩写入排行榜。三个按钮都会调用它，但 savedName 保证只会真正写一次。 */
+    private void saveScoreOnce() {
+        if (savedName != null || finalScore == null) return;
+        String name = nameInput == null ? "" : nameInput.getText().toString().trim();
+        if (name.isEmpty()) name = getString(R.string.anonymous_player);
+        String time = new SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(new Date());
+        RecordDaoProvider.open(this, difficulty.name()).doAdd(new Record(name, finalScore, time));
+        savedName = name;
+    }
+
+    private void openScoreboard() {
+        startActivity(new Intent(this, ScoreboardActivity.class)
+                .putExtra(EXTRA_DIFFICULTY, difficulty.name()));
     }
 
     @Override protected void onSaveInstanceState(Bundle outState) {
         if (finalScore != null) outState.putInt("final_score", finalScore);
         else if (game.isGameOver()) outState.putInt("final_score", game.getScore());
+        if (savedName != null) outState.putString("saved_name", savedName);
         super.onSaveInstanceState(outState);
     }
 
@@ -131,6 +174,7 @@ public class MainActivity extends AppCompatActivity {
             resultDialog = null;
         }
         finalScore = null;
+        savedName = null;
         audio.resetForNewGame();
         game = createGame();
         game.setEventHandler(gameHandler);

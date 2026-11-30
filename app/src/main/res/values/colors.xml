@@ -4,4 +4,5 @@
     <color name="game_text">#F4F7FC</color>
     <color name="game_text_secondary">#BCCBE0</color>
     <color name="game_accent">#8AE0D2</color>
+    <color name="rank_highlight">#2E8AE0D2</color>
 </resources>
