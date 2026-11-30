@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 结算弹窗里的姓名输入框，由 MainActivity.showResult() 通过 setView() 嵌进 AlertDialog -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingTop="8dp">
+    <EditText android:id="@+id/player_name" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:minHeight="48dp"
+        android:hint="@string/player_name_hint" android:maxLength="12"
+        android:inputType="textPersonName" android:maxLines="1" android:imeOptions="actionDone"
+        android:importantForAutofill="no" />
+</FrameLayout>

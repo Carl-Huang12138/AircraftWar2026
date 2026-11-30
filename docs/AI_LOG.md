@@ -10,7 +10,7 @@
 ## 目录
 - [实验二：代码迁移（从 Windows 到 Android：让飞机大战跑起来）](#实验二代码迁移从-windows-到-android让飞机大战跑起来)
 - [实验三：界面交互与音效系统](#实验三界面交互与音效系统)
-- [实验四：本地存储与排行榜系统（待更新）](#实验四本地存储与排行榜系统待更新)
+- [实验四：本地存储与排行榜系统](#实验四本地存储与排行榜系统)
 - [实验五：网络对战与云端同步（待更新）](#实验五网络对战与云端同步待更新)
 - [实验六：创新与扩展功能（待更新）](#实验六创新与扩展功能待更新)
 - [实验七：结题验收与总结（待更新）](#实验七结题验收与总结待更新)
@@ -119,12 +119,22 @@
 
 ---
 
-## 实验四：本地存储与排行榜系统（待更新）
+## 实验四：本地存储与排行榜系统
 
-### 问题 4.1：[待补充]
-* **遇到什么问题**：  
-* **AI建议**：  
-* **进行的修改**：  
+### 问题 4.1：将桌面端排行榜数据层迁移至 Android 沙箱并支持后续切换存储方案
+* **遇到什么问题**：原桌面版 `RecordDaoImpl` 直接使用相对路径读写文件，在 Android 上没有写入权限；同时游戏结算页和排行榜页都需要读写成绩，若直接硬编码具体实现类，后续从文件存储改为 SQLite 时需要多处改动。
+* **AI建议**：保留 `Record` 值对象与 `RecordDao` 接口，构造传入应用沙箱目录 `context.getFilesDir()`；新增 `RecordDaoProvider` 作为全应用获取 DAO 的唯一入口，默认提供基于 UTF-8 编码的 `FileRecordDao`，并从行尾倒序解析逗号以兼容姓名中的特殊字符。
+* **进行的修改**：新增 `Record`、`RecordDao`、`FileRecordDao`、`RecordDaoProvider` 与 6 项 `FileRecordDaoTest` 单元测试；6/6 测试全部通过。
+
+### 问题 4.2：使用 ListView + 自定义 BaseAdapter 展示排行榜并解决视图复用错乱
+* **遇到什么问题**：排行榜需要在同一页展示难度切换、空列表提示、第一名高亮以及行末删除按钮；若在 `BaseAdapter.getView()` 中处理不当，滚动列表后会出现旧行背景高亮残留、点击删除错删其他行的问题。
+* **AI建议**：使用 `ViewHolder` 缓存行内控件，利用 `convertView` 复用视图；第一名高亮时显式编写 `else` 分支复位非第一名行的背景与文字颜色；在 `getView()` 中每次重新绑定删除按钮监听并通过 `OnDeleteListener` 回调交由 `ScoreboardActivity` 调用 DAO 后刷新列表。
+* **进行的修改**：新增 `ScoreboardActivity`、`RankAdapter`、`activity_scoreboard.xml`、`item_rank.xml`，在 `MenuActivity` 与 `AndroidManifest.xml` 中接入入口，在 `MainActivity` 结算弹窗中嵌入 `dialog_save_score.xml` 姓名输入框并通过 `savedName` 防止同一局重复入榜。
+
+### 问题 4.3：从文件存储平滑切换至 SQLite 数据库，并完成真机/模拟器自动化验证
+* **遇到什么问题**：文件存储每次增删都需要全量覆写文件；同时同名同分同时间的记录若仅按字段匹配删除，可能误删多条数据。此外，在 API 37 模拟器上使用旧版 `espresso-core:3.5.1` 的 `onView(...).perform(click())` 会触发系统 `InputManager.getInstance()` 反射异常。
+* **AI建议**：① 新增 `RankDbHelper`（单库 `rank.db`、单例连接避免锁库，按 `difficulty` 字段区分三档难度并建立 `(difficulty, score DESC)` 索引）和 `SqliteRecordDao`；② 在 `Record` 中补充主键 `_id`，删除时按 `_id` 精确删除单行，并在 `RecordDaoProvider` 中仅改动工厂默认实现一行即可完成切换；③ 为 `Experiment3Test` 补充 `@Before/@After` 内存数据库隔离防止污染真实榜单，并在 `Experiment4Test` 中使用 `ActivityScenario` 直接驱动与校验界面组件以绕开 API 37 兼容性报错。
+* **进行的修改**：新增 `RankDbHelper`、`SqliteRecordDao` 与 5 项 `Experiment4Test` 设备测试；将 `RecordDaoProvider` 默认实现切换为 `SqliteRecordDao`；全量 15 项单元测试（含 6 项 `FileRecordDaoTest`）与 5 项 `Experiment4Test` 模拟器测试全部通过。
 
 ---
 
