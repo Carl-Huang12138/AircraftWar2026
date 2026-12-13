@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingHorizontal="24dp">
+    <EditText android:id="@+id/player_name" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:minHeight="48dp" android:hint="@string/player_hint"
+        android:inputType="text" android:maxLength="12" android:autofillHints="nickname" />
+    <EditText android:id="@+id/server_host" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:minHeight="48dp" android:hint="@string/host_hint"
+        android:inputType="textUri" android:importantForAutofill="no" />
+</LinearLayout>

@@ -7,5 +7,6 @@ public final class GameEvent {
     public static final int BOMB = 3;
     public static final int BOSS = 4;
     public static final int GAME_OVER = 5;
+    public static final int SCORE = 6;
     private GameEvent() { }
 }

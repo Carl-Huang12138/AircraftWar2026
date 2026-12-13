@@ -32,7 +32,15 @@ import edu.hitsz.record.RecordDaoProvider;
 public class MainActivity extends AppCompatActivity {
     public static final String EXTRA_DIFFICULTY = "difficulty";
     public static final String EXTRA_SOUND_ENABLED = "sound_enabled";
+    static final String EXTRA_HOST = "host";
+    static final String EXTRA_NAME = "name";
+
     private BaseGame game;
+    private OnlineClient battle;
+    private boolean playing;
+    private String opponent;
+    private int opponentScore;
+    private TextView status;
     private Difficulty difficulty;
     private GameAudioManager audio;
     private Handler gameHandler;
@@ -54,10 +62,23 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
         difficulty = Difficulty.fromExtra(getIntent().getStringExtra(EXTRA_DIFFICULTY));
-        ((TextView) findViewById(R.id.game_difficulty)).setText(difficulty.getLabel());
+        status = findViewById(R.id.game_difficulty);
+        status.setText(difficulty.getLabel());
         findViewById(R.id.leave_game).setOnClickListener(view -> finish());
         audio = new GameAudioManager(this, getIntent().getBooleanExtra(EXTRA_SOUND_ENABLED, true));
         game = createGame();
+        if (getIntent().hasExtra(EXTRA_HOST)) {
+            if (savedInstanceState != null) {
+                // A recreated Activity cannot resume the old TCP session.
+                finish();
+            } else {
+                status.setTextSize(15);
+                status.setText(R.string.connecting);
+                battle = new OnlineClient(getIntent().getStringExtra(EXTRA_HOST),
+                        "JOIN " + difficulty.name() + " " + getIntent().getStringExtra(EXTRA_NAME),
+                        this::onBattleMessage);
+            }
+        }
 
         gameHandler = new Handler(Looper.getMainLooper(), message -> {
             if (isFinishing() || isDestroyed()) return true;
@@ -66,12 +87,12 @@ public class MainActivity extends AppCompatActivity {
                 case GameEvent.SUPPLY: audio.playEffect(R.raw.get_supply); break;
                 case GameEvent.BOMB: audio.playEffect(R.raw.bomb_explosion); break;
                 case GameEvent.BOSS: audio.setBossPresent(message.arg1 != 0); break;
+                case GameEvent.SCORE:
+                    if (battle != null && playing && finalScore == null) battle.send("SCORE " + message.arg1);
+                    break;
                 case GameEvent.GAME_OVER:
-                    if (finalScore == null) {
-                        finalScore = message.arg1;
-                        audio.gameOver();
-                        showResult();
-                    }
+                    finishRound(message.arg1);
+                    if (battle == null) showResult();
                     break;
                 default: return false;
             }
@@ -86,20 +107,76 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // 主线程可能从游戏事件或恢复前台获知死亡，同一局只上报一次。
+    private void finishRound(int score) {
+        if (finalScore != null) return;
+        finalScore = score;
+        audio.gameOver();
+        if (battle != null && playing) {
+            status.setText(getString(R.string.watching, opponentScore));
+            battle.send("DEAD " + score);
+        }
+    }
+
+    private void onBattleMessage(String line) {
+        if (isFinishing() || isDestroyed()) return;
+        String[] parts = line.split(" ");
+        switch (parts[0]) {
+            case "WAIT":
+                status.setText(getString(R.string.waiting, difficulty.getLabel()));
+                return;
+            case "START":
+                opponent = line.substring(6);
+                status.setText(getString(R.string.opponent, opponent, 0));
+                playing = true;
+                resumeRound();
+                return;
+            case "SCORE":
+            case "DEAD":
+                opponentScore = Integer.parseInt(parts[1]);
+                int format = parts[0].equals("DEAD") ? R.string.opponent_dead : R.string.opponent;
+                status.setText(finalScore == null ? getString(format, opponent, opponentScore)
+                        : getString(R.string.watching, opponentScore));
+                return;
+            case "END":
+                int mine = Integer.parseInt(parts[1]);
+                int other = Integer.parseInt(parts[2]);
+                int title = mine == other ? R.string.draw_game :
+                        (mine > other ? R.string.won : R.string.lost_game);
+                String result = getString(R.string.online_result,
+                        getIntent().getStringExtra(EXTRA_NAME), mine, opponent, other);
+                endBattle(title, result + ("OK".equals(parts[3]) ? "" : getString(R.string.unsaved)));
+                return;
+            default:
+                endBattle(R.string.game_over, getString("LEFT".equals(line) ? R.string.left : R.string.lost));
+        }
+    }
+
+    private void endBattle(int title, String message) {
+        playing = false;
+        battle.close();
+        game.pauseGame();
+        audio.pause();
+        resultDialog = new AlertDialog.Builder(this).setTitle(title).setMessage(message)
+                .setCancelable(false).setPositiveButton(R.string.leave_game, (d, w) -> finish()).show();
+    }
+
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
-        if (finalScore == null && game.isGameOver()) {
-            finalScore = game.getScore();
-            audio.gameOver();
-        }
+        resumeRound();
+    }
+
+    private void resumeRound() {
+        if (!resumed || isFinishing() || (battle != null && !playing)) return;
+        if (game.isGameOver()) finishRound(game.getScore());
         // 结算页也恢复前台状态；finished 会阻止音乐，重开时则可立即播放。
         audio.resume();
         if (finalScore == null) {
             audio.setBossPresent(game.hasBoss());
             game.resumeGame();
         }
-        showResult();
+        if (battle == null) showResult();
     }
 
     @Override protected void onPause() {
@@ -111,7 +188,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showResult() {
-        if (!resumed || finalScore == null || isFinishing() || isDestroyed()
+        if (battle != null || !resumed || finalScore == null || isFinishing() || isDestroyed()
                 || (resultDialog != null && resultDialog.isShowing())) return;
         AlertDialog.Builder builder = new AlertDialog.Builder(this)
                 .setTitle(R.string.game_over)
@@ -164,9 +241,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void startNewRound() {
-        game.pauseGame();
-        game.setEventHandler(null);
-        gameHandler.removeCallbacksAndMessages(null);
+        detachGame();
         FrameLayout container = findViewById(R.id.game_container);
         container.removeAllViews();
         if (resultDialog != null) {
@@ -182,10 +257,15 @@ public class MainActivity extends AppCompatActivity {
         if (resumed) game.resumeGame();
     }
 
-    @Override protected void onDestroy() {
+    private void detachGame() {
         game.pauseGame();
         game.setEventHandler(null);
         gameHandler.removeCallbacksAndMessages(null);
+    }
+
+    @Override protected void onDestroy() {
+        if (battle != null) battle.close();
+        detachGame();
         if (resultDialog != null) resultDialog.dismiss();
         audio.release();
         super.onDestroy();

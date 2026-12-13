@@ -236,7 +236,9 @@ public abstract class BaseGame extends SurfaceView implements SurfaceHolder.Call
                 // 旧线程被停止后即使晚醒，也不能加入新一轮循环。
                 if (!mbLoop || current != gameThread) return;
                 if (!gameOverFlag) {
+                    int previous = score;
                     action();
+                    if (score != previous && !gameOverFlag) sendGameEvent(GameEvent.SCORE, score);
                 }
                 draw();
                 if (gameOverFlag) {

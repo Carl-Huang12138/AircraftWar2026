@@ -511,6 +511,9 @@ public class Experiment3Test {
                     game.enemyAircraft.clear();
                     game.heroBullets.clear();
                     game.enemyBullets.clear();
+                    // 启动后可能已经运行了若干帧，隔离自动射击与刷敌，保证两帧只使用手工放入的对象。
+                    game.heroShootCounter = 0;
+                    game.enemySpawnCounter = 0;
                     game.heroAircraft.setLocation(500, 1500);
                     MobEnemy first = new MobEnemy(500, 500, 0, 0, 30);
                     MobEnemy second = new MobEnemy(500, 500, 0, 0, 30);

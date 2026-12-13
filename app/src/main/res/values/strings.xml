@@ -28,4 +28,23 @@
     <string name="anonymous_player">匿名玩家</string>
     <string name="game_result_saved">%1$s\n本局得分：%2$d\n已保存为「%3$s」</string>
     <string name="app_name">AircraftWar2026</string>
+    <string name="online">联机对战 · 联机榜</string>
+    <string name="online_title">联机对战 · %1$s</string>
+    <string name="player_hint">昵称（可选，最多 12 字）</string>
+    <string name="host_hint">服务器地址（模拟器用 10.0.2.2）</string>
+    <string name="match">开始匹配</string>
+    <string name="ranking">联机榜</string>
+    <string name="rank_title">%1$s · 联机前十</string>
+    <string name="connecting">正在连接服务器…</string>
+    <string name="waiting">%1$s · 等待对手…</string>
+    <string name="lost">连接失败或中断，请检查服务器地址及服务状态。</string>
+    <string name="left">对手已离开，本局不计入联机榜。</string>
+    <string name="opponent">对手 %1$s · %2$d 分</string>
+    <string name="opponent_dead">对手 %1$s 已结束 · %2$d 分</string>
+    <string name="watching">等待结算 · 对手 %1$d 分</string>
+    <string name="won">本局胜利</string>
+    <string name="lost_game">本局惜败</string>
+    <string name="draw_game">本局平局</string>
+    <string name="online_result">我方 %1$s　%2$d 分\n对手 %3$s　%4$d 分</string>
+    <string name="unsaved">\n联机榜保存失败</string>
 </resources>
